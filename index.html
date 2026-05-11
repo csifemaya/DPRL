@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>👷 Delegados de Prevención</title>
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-dark bg-primary shadow-sm">
+      <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="navbar-brand mb-0 h1 me-auto">👷 Delegados de Prevención</span>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <div id="nav-auth-slot"></div>
+          <a href="./vehiculos-equipos.html" class="btn btn-light btn-sm d-none" data-auth-only>Vehículos y equipos</a>
+          <a href="./usuarios.html" class="btn btn-light btn-sm d-none" data-auth-only>Administración de usuarios</a>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container py-4">
+      <div
+        class="toast-container position-fixed top-0 end-0 p-3"
+        style="z-index: 1080"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <div
+          id="connection-toast"
+          class="toast align-items-center text-bg-success border-0 shadow"
+          role="status"
+          data-bs-autohide="true"
+          data-bs-delay="5000"
+        >
+          <div class="d-flex">
+            <div class="toast-body fw-medium" id="connection-toast-body"></div>
+            <button
+              type="button"
+              class="btn-close btn-close-white me-2 m-auto"
+              data-bs-dismiss="toast"
+              aria-label="Cerrar"
+            ></button>
+          </div>
+        </div>
+      </div>
+
+      <section class="card mb-3">
+        <div class="card-body">
+          <h5 class="card-title">KPI principales</h5>
+          <div class="row g-2">
+            <div class="col-6 col-md-3">
+              <div class="border rounded p-3 bg-primary-subtle border-primary-subtle">
+                <small class="text-primary-emphasis d-block">Total</small>
+                <h4 id="kpi-total" class="mb-0">0</h4>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="border rounded p-3 bg-warning-subtle border-warning-subtle">
+                <small class="text-warning-emphasis d-block">Abiertas</small>
+                <h4 id="kpi-open" class="mb-0">0</h4>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="border rounded p-3 bg-success-subtle border-success-subtle">
+                <small class="text-success-emphasis d-block">Cerradas</small>
+                <h4 id="kpi-closed" class="mb-0">0</h4>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="border rounded p-3 bg-danger-subtle border-danger-subtle">
+                <small class="text-danger-emphasis d-block">Críticas</small>
+                <h4 id="kpi-critical" class="mb-0">0</h4>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="card-title mb-0">Gestión de incidencias</h5>
+            <div class="d-flex gap-2">
+              <button id="refresh-incidencias" class="btn btn-outline-secondary btn-sm">Actualizar</button>
+              <button id="open-incidencia-modal" class="btn btn-primary btn-sm">Nueva incidencia</button>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-3">
+              <label for="filtro-estado" class="form-label">Filtrar por estado</label>
+              <select id="filtro-estado" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                <option value="abierta">abierta</option>
+                <option value="en_progreso">en_progreso</option>
+                <option value="cerrada">cerrada</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="filtro-prioridad" class="form-label">Filtrar por prioridad</label>
+              <select id="filtro-prioridad" class="form-select form-select-sm">
+                <option value="">Todas</option>
+                <option value="baja">baja</option>
+                <option value="media">media</option>
+                <option value="alta">alta</option>
+                <option value="critica">critica</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="orden-incidencias" class="form-label">Ordenar por</label>
+              <select id="orden-incidencias" class="form-select form-select-sm">
+                <option value="created_at_desc">Fecha (más recientes)</option>
+                <option value="created_at_asc">Fecha (más antiguas)</option>
+                <option value="prioridad_desc">Prioridad (alta a baja)</option>
+                <option value="prioridad_asc">Prioridad (baja a alta)</option>
+                <option value="estado_asc">Estado (A-Z)</option>
+                <option value="estado_desc">Estado (Z-A)</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="buscar-incidencia" class="form-label">Buscar</label>
+              <input id="buscar-incidencia" class="form-control form-control-sm" placeholder="Título o delegado" />
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped align-middle">
+              <thead>
+                <tr>
+                  <th>Título</th>
+                  <th>Delegado</th>
+                  <th>Estado</th>
+                  <th>Prioridad</th>
+                  <th>Fotos</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="incidencias-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <div class="modal fade" id="incidenciaModal" tabindex="-1" aria-labelledby="incidenciaModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="incidenciaModalLabel">Nueva incidencia</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            <form id="incidencia-form" class="row g-3">
+          <input type="hidden" id="incidencia-id" />
+          <div class="col-md-6">
+            <label for="incidencia-titulo" class="form-label">Título</label>
+            <input id="incidencia-titulo" class="form-control" required />
+          </div>
+          <div class="col-md-6">
+            <label for="incidencia-delegado" class="form-label">Delegado</label>
+            <input id="incidencia-delegado" class="form-control" required />
+          </div>
+          <div class="col-md-6">
+            <label for="incidencia-estado" class="form-label">Estado</label>
+            <select id="incidencia-estado" class="form-select" required>
+              <option value="abierta">abierta</option>
+              <option value="en_progreso">en_progreso</option>
+              <option value="cerrada">cerrada</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label for="incidencia-prioridad" class="form-label">Prioridad</label>
+            <select id="incidencia-prioridad" class="form-select" required>
+              <option value="baja">baja</option>
+              <option value="media">media</option>
+              <option value="alta">alta</option>
+              <option value="critica">critica</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label for="incidencia-descripcion" class="form-label">Descripción</label>
+            <textarea id="incidencia-descripcion" rows="3" class="form-control"></textarea>
+          </div>
+          <div class="col-12">
+            <label for="incidencia-fotos-input" class="form-label">Fotos (opcional)</label>
+            <input
+              type="file"
+              id="incidencia-fotos-input"
+              class="form-control"
+              accept="image/*"
+              multiple
+            />
+            <div class="form-text">Puedes seleccionar varias imágenes. En edición se añaden a las ya guardadas.</div>
+            <div id="incidencia-fotos-preview" class="mt-2 d-flex flex-wrap align-items-center gap-1"></div>
+          </div>
+        </form>
+          </div>
+          <div class="modal-footer">
+            <button type="button" id="cancel-incidencia" class="btn btn-secondary">Cancelar</button>
+            <button type="button" id="save-incidencia" class="btn btn-primary">Guardar incidencia</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="./nav-auth.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
