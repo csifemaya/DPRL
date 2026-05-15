@@ -7,12 +7,23 @@ const connectionStatus = document.getElementById("connection-status");
 const vehiculosBody = document.getElementById("vehiculos-body");
 const equiposBody = document.getElementById("equipos-body");
 
+const vehiculoSearch = document.getElementById("vehiculo-search");
+const vehiculoFilterMarca = document.getElementById("vehiculo-filter-marca");
+const vehiculoFilterModelo = document.getElementById("vehiculo-filter-modelo");
+const vehiculoFilterDenominacion = document.getElementById("vehiculo-filter-denominacion");
+const vehiculoClearFilters = document.getElementById("clear-vehiculo-filters");
+const vehiculoPrevPage = document.getElementById("vehiculo-prev-page");
+const vehiculoNextPage = document.getElementById("vehiculo-next-page");
+const vehiculoPaginationInfo = document.getElementById("vehiculo-pagination-info");
+const VEHICULOS_PAGE_SIZE = 25;
+let vehiculosPage = 1;
+
 const vehiculoForm = document.getElementById("vehiculo-form");
 const vehiculoId = document.getElementById("vehiculo-id");
 const vehiculoMatricula = document.getElementById("vehiculo-matricula");
 const vehiculoMarca = document.getElementById("vehiculo-marca");
 const vehiculoModelo = document.getElementById("vehiculo-modelo");
-const vehiculoTipo = document.getElementById("vehiculo-tipo");
+const vehiculoDenominacion = document.getElementById("vehiculo-denominacion");
 const vehiculoActivo = document.getElementById("vehiculo-activo");
 const vehiculoModalEl = document.getElementById("vehiculoModal");
 const vehiculoModal = new bootstrap.Modal(vehiculoModalEl);
@@ -42,6 +53,23 @@ async function checkConnection() {
   return true;
 }
 
+function getVehiculoFilters() {
+  return {
+    search: vehiculoSearch.value.trim(),
+    marca: vehiculoFilterMarca.value.trim(),
+    modelo: vehiculoFilterModelo.value.trim(),
+    denominacion: vehiculoFilterDenominacion.value.trim(),
+  };
+}
+
+function resetVehiculoFilters() {
+  vehiculoSearch.value = "";
+  vehiculoFilterMarca.value = "";
+  vehiculoFilterModelo.value = "";
+  vehiculoFilterDenominacion.value = "";
+  vehiculosPage = 1;
+}
+
 function vehiculoRow(v) {
   const tr = document.createElement("tr");
   const badge = v.activo ? "text-bg-success" : "text-bg-secondary";
@@ -49,7 +77,7 @@ function vehiculoRow(v) {
     <td>${v.matricula}</td>
     <td>${v.marca ?? ""}</td>
     <td>${v.modelo ?? ""}</td>
-    <td>${v.tipo ?? ""}</td>
+    <td>${v.denominacion ?? ""}</td>
     <td><span class="badge ${badge}">${v.activo ? "Sí" : "No"}</span></td>
     <td>
       <div class="d-flex gap-2">
@@ -63,7 +91,7 @@ function vehiculoRow(v) {
     vehiculoMatricula.value = v.matricula;
     vehiculoMarca.value = v.marca ?? "";
     vehiculoModelo.value = v.modelo ?? "";
-    vehiculoTipo.value = v.tipo ?? "";
+    vehiculoDenominacion.value = v.denominacion ?? "";
     vehiculoActivo.value = String(v.activo);
     vehiculoModalLabel.textContent = "Editar vehículo";
     vehiculoModal.show();
@@ -116,10 +144,38 @@ function equipoRow(e) {
 }
 
 async function loadVehiculos() {
-  const { data, error } = await supabase
+  const { search, marca, modelo, denominacion } = getVehiculoFilters();
+  const from = (vehiculosPage - 1) * VEHICULOS_PAGE_SIZE;
+  const to = from + VEHICULOS_PAGE_SIZE - 1;
+
+  let query = supabase
     .from("vehiculos")
-    .select("*")
-    .order("created_at", { ascending: false });
+    .select("*", { count: "exact" });
+
+  if (marca) query = query.ilike("marca", `%${marca}%`);
+  if (modelo) query = query.ilike("modelo", `%${modelo}%`);
+  if (denominacion) query = query.ilike("denominacion", `%${denominacion}%`);
+  if (search) {
+    const term = `%${search}%`;
+    query = query.or(
+      `matricula.ilike.${term},marca.ilike.${term},modelo.ilike.${term},denominacion.ilike.${term}`
+    );
+  }
+
+  const { data, error, count } = await query
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / VEHICULOS_PAGE_SIZE));
+  if (count !== null && vehiculosPage > totalPages) {
+    vehiculosPage = totalPages;
+    return loadVehiculos();
+  }
+
+  vehiculoPaginationInfo.textContent = `${count ?? 0} resultados · página ${vehiculosPage} de ${totalPages}`;
+  vehiculoPrevPage.disabled = vehiculosPage <= 1;
+  vehiculoNextPage.disabled = vehiculosPage >= totalPages;
+
   vehiculosBody.innerHTML = "";
   if (error) {
     vehiculosBody.innerHTML = `<tr><td colspan="6">${error.message}</td></tr>`;
@@ -169,7 +225,7 @@ vehiculoForm.addEventListener("submit", async (ev) => {
     matricula: vehiculoMatricula.value.trim().toUpperCase(),
     marca: vehiculoMarca.value.trim() || null,
     modelo: vehiculoModelo.value.trim() || null,
-    tipo: vehiculoTipo.value.trim() || null,
+    denominacion: vehiculoDenominacion.value.trim() || null,
     activo: vehiculoActivo.value === "true",
   };
   const isEdit = Boolean(vehiculoId.value);
@@ -224,6 +280,30 @@ equipoModalEl.addEventListener("hidden.bs.modal", resetEquipoForm);
 
 document.getElementById("refresh-vehiculos").addEventListener("click", loadVehiculos);
 document.getElementById("refresh-equipos").addEventListener("click", loadEquipos);
+
+[vehiculoSearch, vehiculoFilterMarca, vehiculoFilterModelo, vehiculoFilterDenominacion].forEach((input) => {
+  input.addEventListener("input", () => {
+    vehiculosPage = 1;
+    loadVehiculos();
+  });
+});
+
+vehiculoClearFilters.addEventListener("click", () => {
+  resetVehiculoFilters();
+  loadVehiculos();
+});
+
+vehiculoPrevPage.addEventListener("click", () => {
+  if (vehiculosPage > 1) {
+    vehiculosPage -= 1;
+    loadVehiculos();
+  }
+});
+
+vehiculoNextPage.addEventListener("click", () => {
+  vehiculosPage += 1;
+  loadVehiculos();
+});
 
 async function init() {
   await checkConnection();

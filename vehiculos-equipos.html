@@ -34,6 +34,28 @@
               <button type="button" id="open-vehiculo-modal" class="btn btn-primary btn-sm">Nuevo vehículo</button>
             </div>
           </div>
+          <div class="row g-2 mb-3">
+            <div class="col-md-3">
+              <input id="vehiculo-search" class="form-control" placeholder="Buscar..." />
+            </div>
+            <div class="col-md-3">
+              <input id="vehiculo-filter-marca" class="form-control" placeholder="Marca" />
+            </div>
+            <div class="col-md-3">
+              <input id="vehiculo-filter-modelo" class="form-control" placeholder="Modelo" />
+            </div>
+            <div class="col-md-3">
+              <input id="vehiculo-filter-denominacion" class="form-control" placeholder="Denominación" />
+            </div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <button type="button" id="clear-vehiculo-filters" class="btn btn-outline-secondary btn-sm">Limpiar filtros</button>
+            <div class="d-flex align-items-center gap-2">
+              <span id="vehiculo-pagination-info" class="text-muted">Página 1</span>
+              <button type="button" id="vehiculo-prev-page" class="btn btn-sm btn-outline-secondary">Anterior</button>
+              <button type="button" id="vehiculo-next-page" class="btn btn-sm btn-outline-secondary">Siguiente</button>
+            </div>
+          </div>
           <div class="table-responsive">
             <table class="table table-striped align-middle">
               <thead>
@@ -41,7 +63,7 @@
                   <th>Matrícula</th>
                   <th>Marca</th>
                   <th>Modelo</th>
-                  <th>Tipo</th>
+                  <th>Denominación</th>
                   <th>Activo</th>
                   <th>Acciones</th>
                 </tr>
@@ -94,8 +116,8 @@
                 <input id="vehiculo-matricula" class="form-control" required />
               </div>
               <div class="col-md-6">
-                <label for="vehiculo-tipo" class="form-label">Tipo</label>
-                <input id="vehiculo-tipo" class="form-control" placeholder="furgoneta, turismo…" />
+                <label for="vehiculo-denominacion" class="form-label">Denominación</label>
+                <input id="vehiculo-denominacion" class="form-control" placeholder="furgoneta, turismo…" />
               </div>
               <div class="col-md-6">
                 <label for="vehiculo-marca" class="form-label">Marca</label>
