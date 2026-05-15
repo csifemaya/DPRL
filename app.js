@@ -80,6 +80,7 @@ let incidenciaPendingPreviewUrls = [];
 const refreshIncidenciasBtn = document.getElementById("refresh-incidencias");
 const cancelIncidenciaBtn = document.getElementById("cancel-incidencia");
 const openIncidenciaModalBtn = document.getElementById("open-incidencia-modal");
+const exportIncidenciasBtn = document.getElementById("export-incidencias");
 const saveIncidenciaBtn = document.getElementById("save-incidencia");
 const incidenciaModalLabel = document.getElementById("incidenciaModalLabel");
 
@@ -247,7 +248,12 @@ function getPrioridadWeight(prioridad) {
   return weights[prioridad] || 0;
 }
 
-function renderIncidencias() {
+function escapeCsv(value) {
+  const str = value == null ? "" : String(value);
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
+function getFilteredIncidencias() {
   const estadoFiltro = filtroEstado.value;
   const prioridadFiltro = filtroPrioridad.value;
   const search = buscarIncidencia.value.trim().toLowerCase();
@@ -288,12 +294,50 @@ function renderIncidencias() {
     return new Date(b.created_at) - new Date(a.created_at);
   });
 
+  return items;
+}
+
+function renderIncidencias() {
+  const items = getFilteredIncidencias();
   incidenciasBody.innerHTML = "";
   if (!items.length) {
     incidenciasBody.innerHTML = '<tr><td colspan="6">Sin incidencias</td></tr>';
     return;
   }
   items.forEach((item) => incidenciasBody.appendChild(incidenciaRowTemplate(item)));
+}
+
+function exportIncidencias() {
+  const items = getFilteredIncidencias();
+  const headers = ["Título", "Delegado", "Estado", "Prioridad", "Descripción", "Fecha de creación"];
+  const rows = items.map((item) => [
+    escapeCsv(item.titulo),
+    escapeCsv(item.delegado_nombre),
+    escapeCsv(item.estado),
+    escapeCsv(item.prioridad),
+    escapeCsv(item.descripcion),
+    escapeCsv(
+      item.created_at
+        ? new Date(item.created_at).toLocaleString("es-ES", {
+            dateStyle: "short",
+            timeStyle: "short",
+          })
+        : ""
+    ),
+  ]);
+
+  const csvLines = [headers.map(escapeCsv).join(","), ...rows.map((row) => row.join(","))];
+  const csvContent = csvLines.join("\r\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const fileName = `incidencias_${new Date().toISOString().slice(0, 10).replace(/-/g, "")}.csv`;
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(link.href);
 }
 
 function renderFotosModalPreview() {
@@ -417,6 +461,7 @@ refreshIncidenciasBtn.addEventListener("click", async () => {
   await loadIncidencias();
   await loadKpis();
 });
+exportIncidenciasBtn?.addEventListener("click", exportIncidencias);
 incidenciaModalEl.addEventListener("hidden.bs.modal", resetIncidenciaForm);
 filtroEstado.addEventListener("change", renderIncidencias);
 filtroPrioridad.addEventListener("change", renderIncidencias);
