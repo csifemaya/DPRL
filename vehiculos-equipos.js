@@ -18,6 +18,20 @@ const vehiculoPaginationInfo = document.getElementById("vehiculo-pagination-info
 const VEHICULOS_PAGE_SIZE = 25;
 let vehiculosPage = 1;
 
+const equipoSearch = document.getElementById("equipo-search");
+const equipoFilterMatricula = document.getElementById("equipo-filter-matricula");
+const equipoFilterCodigo = document.getElementById("equipo-filter-codigo");
+const equipoFilterNombre = document.getElementById("equipo-filter-nombre");
+const equipoFilterMarca = document.getElementById("equipo-filter-marca");
+const equipoFilterModelo = document.getElementById("equipo-filter-modelo");
+const equipoFilterChasis = document.getElementById("equipo-filter-chasis");
+const equipoClearFilters = document.getElementById("clear-equipo-filters");
+const equipoPrevPage = document.getElementById("equipo-prev-page");
+const equipoNextPage = document.getElementById("equipo-next-page");
+const equipoPaginationInfo = document.getElementById("equipo-pagination-info");
+const EQUIPOS_PAGE_SIZE = 25;
+let equiposPage = 1;
+
 const vehiculoForm = document.getElementById("vehiculo-form");
 const vehiculoId = document.getElementById("vehiculo-id");
 const vehiculoMatricula = document.getElementById("vehiculo-matricula");
@@ -31,10 +45,12 @@ const vehiculoModalLabel = document.getElementById("vehiculoModalLabel");
 
 const equipoForm = document.getElementById("equipo-form");
 const equipoId = document.getElementById("equipo-id");
+const equipoMatricula = document.getElementById("equipo-matricula");
 const equipoCodigo = document.getElementById("equipo-codigo");
 const equipoNombre = document.getElementById("equipo-nombre");
-const equipoCategoria = document.getElementById("equipo-categoria");
-const equipoEstado = document.getElementById("equipo-estado");
+const equipoMarca = document.getElementById("equipo-marca");
+const equipoModelo = document.getElementById("equipo-modelo");
+const equipoChasis = document.getElementById("equipo-chasis");
 const equipoModalEl = document.getElementById("equipoModal");
 const equipoModal = new bootstrap.Modal(equipoModalEl);
 const equipoModalLabel = document.getElementById("equipoModalLabel");
@@ -105,19 +121,38 @@ function vehiculoRow(v) {
   return tr;
 }
 
+function getEquipoFilters() {
+  return {
+    search: equipoSearch.value.trim(),
+    matricula: equipoFilterMatricula.value.trim(),
+    codigo: equipoFilterCodigo.value.trim(),
+    nombre: equipoFilterNombre.value.trim(),
+    marca: equipoFilterMarca.value.trim(),
+    modelo: equipoFilterModelo.value.trim(),
+    chasis: equipoFilterChasis.value.trim(),
+  };
+}
+
+function resetEquipoFilters() {
+  equipoSearch.value = "";
+  equipoFilterMatricula.value = "";
+  equipoFilterCodigo.value = "";
+  equipoFilterNombre.value = "";
+  equipoFilterMarca.value = "";
+  equipoFilterModelo.value = "";
+  equipoFilterChasis.value = "";
+  equiposPage = 1;
+}
+
 function equipoRow(e) {
-  const estadoClass =
-    e.estado === "operativo"
-      ? "text-bg-success"
-      : e.estado === "mantenimiento"
-        ? "text-bg-warning"
-        : "text-bg-secondary";
   const tr = document.createElement("tr");
   tr.innerHTML = `
-    <td>${e.codigo}</td>
-    <td>${e.nombre}</td>
-    <td>${e.categoria ?? ""}</td>
-    <td><span class="badge ${estadoClass}">${e.estado}</span></td>
+    <td>${e.matricula ?? ""}</td>
+    <td>${e.codigo ?? ""}</td>
+    <td>${e.nombre ?? ""}</td>
+    <td>${e.marca ?? ""}</td>
+    <td>${e.modelo ?? ""}</td>
+    <td>${e.chasis ?? ""}</td>
     <td>
       <div class="d-flex gap-2">
         <button type="button" class="btn btn-sm btn-outline-primary" data-edit>Editar</button>
@@ -127,10 +162,12 @@ function equipoRow(e) {
   `;
   tr.querySelector("[data-edit]").addEventListener("click", () => {
     equipoId.value = e.id;
-    equipoCodigo.value = e.codigo;
-    equipoNombre.value = e.nombre;
-    equipoCategoria.value = e.categoria ?? "";
-    equipoEstado.value = e.estado;
+    equipoMatricula.value = e.matricula ?? "";
+    equipoCodigo.value = e.codigo ?? "";
+    equipoNombre.value = e.nombre ?? "";
+    equipoMarca.value = e.marca ?? "";
+    equipoModelo.value = e.modelo ?? "";
+    equipoChasis.value = e.chasis ?? "";
     equipoModalLabel.textContent = "Editar equipo";
     equipoModal.show();
   });
@@ -141,6 +178,52 @@ function equipoRow(e) {
     await loadEquipos();
   });
   return tr;
+}
+
+async function loadEquipos() {
+  const { search, matricula, codigo, nombre, marca, modelo, chasis } = getEquipoFilters();
+  const from = (equiposPage - 1) * EQUIPOS_PAGE_SIZE;
+  const to = from + EQUIPOS_PAGE_SIZE - 1;
+
+  let query = supabase.from("equipos").select("*", { count: "exact" });
+
+  if (matricula) query = query.ilike("matricula", `%${matricula}%`);
+  if (codigo) query = query.ilike("codigo", `%${codigo}%`);
+  if (nombre) query = query.ilike("nombre", `%${nombre}%`);
+  if (marca) query = query.ilike("marca", `%${marca}%`);
+  if (modelo) query = query.ilike("modelo", `%${modelo}%`);
+  if (chasis) query = query.ilike("chasis", `%${chasis}%`);
+  if (search) {
+    const term = `%${search}%`;
+    query = query.or(
+      `matricula.ilike.${term},codigo.ilike.${term},nombre.ilike.${term},marca.ilike.${term},modelo.ilike.${term},chasis.ilike.${term}`
+    );
+  }
+
+  const { data, error, count } = await query
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / EQUIPOS_PAGE_SIZE));
+  if (count !== null && equiposPage > totalPages) {
+    equiposPage = totalPages;
+    return loadEquipos();
+  }
+
+  equipoPaginationInfo.textContent = `${count ?? 0} resultados · página ${equiposPage} de ${totalPages}`;
+  equipoPrevPage.disabled = equiposPage <= 1;
+  equipoNextPage.disabled = equiposPage >= totalPages;
+
+  equiposBody.innerHTML = "";
+  if (error) {
+    equiposBody.innerHTML = `<tr><td colspan="7">${error.message}</td></tr>`;
+    return;
+  }
+  if (!data?.length) {
+    equiposBody.innerHTML = '<tr><td colspan="7">Sin equipos</td></tr>';
+    return;
+  }
+  data.forEach((e) => equiposBody.appendChild(equipoRow(e)));
 }
 
 async function loadVehiculos() {
@@ -188,23 +271,6 @@ async function loadVehiculos() {
   data.forEach((v) => vehiculosBody.appendChild(vehiculoRow(v)));
 }
 
-async function loadEquipos() {
-  const { data, error } = await supabase
-    .from("equipos")
-    .select("*")
-    .order("created_at", { ascending: false });
-  equiposBody.innerHTML = "";
-  if (error) {
-    equiposBody.innerHTML = `<tr><td colspan="5">${error.message}</td></tr>`;
-    return;
-  }
-  if (!data?.length) {
-    equiposBody.innerHTML = '<tr><td colspan="5">Sin equipos</td></tr>';
-    return;
-  }
-  data.forEach((e) => equiposBody.appendChild(equipoRow(e)));
-}
-
 function resetVehiculoForm() {
   vehiculoId.value = "";
   vehiculoForm.reset();
@@ -215,7 +281,12 @@ function resetVehiculoForm() {
 function resetEquipoForm() {
   equipoId.value = "";
   equipoForm.reset();
-  equipoEstado.value = "operativo";
+  equipoMatricula.value = "";
+  equipoCodigo.value = "";
+  equipoNombre.value = "";
+  equipoMarca.value = "";
+  equipoModelo.value = "";
+  equipoChasis.value = "";
   equipoModalLabel.textContent = "Nuevo equipo";
 }
 
@@ -241,10 +312,12 @@ vehiculoForm.addEventListener("submit", async (ev) => {
 equipoForm.addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const payload = {
-    codigo: equipoCodigo.value.trim(),
-    nombre: equipoNombre.value.trim(),
-    categoria: equipoCategoria.value.trim() || null,
-    estado: equipoEstado.value,
+    matricula: document.getElementById("equipo-matricula").value.trim().toUpperCase(),
+    codigo: equipoCodigo.value.trim() || null,
+    nombre: equipoNombre.value.trim() || null,
+    marca: document.getElementById("equipo-marca").value.trim() || null,
+    modelo: document.getElementById("equipo-modelo").value.trim() || null,
+    chasis: document.getElementById("equipo-chasis").value.trim() || null,
   };
   const isEdit = Boolean(equipoId.value);
   let q = supabase.from("equipos");
@@ -303,6 +376,30 @@ vehiculoPrevPage.addEventListener("click", () => {
 vehiculoNextPage.addEventListener("click", () => {
   vehiculosPage += 1;
   loadVehiculos();
+});
+
+[equipoSearch, equipoFilterMatricula, equipoFilterCodigo, equipoFilterNombre, equipoFilterMarca, equipoFilterModelo, equipoFilterChasis].forEach((input) => {
+  input.addEventListener("input", () => {
+    equiposPage = 1;
+    loadEquipos();
+  });
+});
+
+equipoClearFilters.addEventListener("click", () => {
+  resetEquipoFilters();
+  loadEquipos();
+});
+
+equipoPrevPage.addEventListener("click", () => {
+  if (equiposPage > 1) {
+    equiposPage -= 1;
+    loadEquipos();
+  }
+});
+
+equipoNextPage.addEventListener("click", () => {
+  equiposPage += 1;
+  loadEquipos();
 });
 
 async function init() {

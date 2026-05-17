@@ -15,8 +15,7 @@
       <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span class="navbar-brand mb-0 h1 me-auto">Vehículos y equipos</span>
         <div class="d-flex flex-wrap gap-2 align-items-center">
-          <div id="nav-auth-slot"></div>
-          <a href="./usuarios.html" class="btn btn-light btn-sm d-none" data-auth-only>Administración de usuarios</a>
+          <div id="nav-auth-slot"></div>          <a href="./manuales.html" class="btn btn-light btn-sm d-none" data-auth-only>Manuales</a>          <a href="./usuarios.html" class="btn btn-light btn-sm d-none" data-auth-only>Administración de usuarios</a>
           <a href="./index.html" class="btn btn-light btn-sm">Volver al panel</a>
         </div>
       </div>
@@ -74,7 +73,7 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="card mb-4">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <h5 class="card-title mb-0">Equipos</h5>
@@ -83,14 +82,47 @@
               <button type="button" id="open-equipo-modal" class="btn btn-primary btn-sm">Nuevo equipo</button>
             </div>
           </div>
+          <div class="row g-2 mb-3">
+            <div class="col-md-4">
+              <input id="equipo-search" class="form-control" placeholder="Buscar..." />
+            </div>
+            <div class="col-md-4">
+              <input id="equipo-filter-matricula" class="form-control" placeholder="Matrícula" />
+            </div>
+            <div class="col-md-4">
+              <input id="equipo-filter-codigo" class="form-control" placeholder="Código" />
+            </div>
+            <div class="col-md-4 mt-2">
+              <input id="equipo-filter-nombre" class="form-control" placeholder="Nombre" />
+            </div>
+            <div class="col-md-4 mt-2">
+              <input id="equipo-filter-marca" class="form-control" placeholder="Marca" />
+            </div>
+            <div class="col-md-4 mt-2">
+              <input id="equipo-filter-modelo" class="form-control" placeholder="Modelo" />
+            </div>
+            <div class="col-md-4 mt-2">
+              <input id="equipo-filter-chasis" class="form-control" placeholder="Chasis" />
+            </div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <button type="button" id="clear-equipo-filters" class="btn btn-outline-secondary btn-sm">Limpiar filtros</button>
+            <div class="d-flex align-items-center gap-2">
+              <span id="equipo-pagination-info" class="text-muted">Página 1</span>
+              <button type="button" id="equipo-prev-page" class="btn btn-sm btn-outline-secondary">Anterior</button>
+              <button type="button" id="equipo-next-page" class="btn btn-sm btn-outline-secondary">Siguiente</button>
+            </div>
+          </div>
           <div class="table-responsive">
             <table class="table table-striped align-middle">
               <thead>
                 <tr>
+                  <th>Matrícula</th>
                   <th>Código</th>
                   <th>Nombre</th>
-                  <th>Categoría</th>
-                  <th>Estado</th>
+                  <th>Marca</th>
+                  <th>Modelo</th>
+                  <th>Chasis</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
@@ -155,24 +187,28 @@
             <form id="equipo-form" class="row g-3">
               <input type="hidden" id="equipo-id" />
               <div class="col-md-6">
+                <label for="equipo-matricula" class="form-label">Matrícula</label>
+                <input id="equipo-matricula" class="form-control" required />
+              </div>
+              <div class="col-md-6">
                 <label for="equipo-codigo" class="form-label">Código</label>
-                <input id="equipo-codigo" class="form-control" required />
+                <input id="equipo-codigo" class="form-control" />
               </div>
               <div class="col-md-6">
                 <label for="equipo-nombre" class="form-label">Nombre</label>
-                <input id="equipo-nombre" class="form-control" required />
+                <input id="equipo-nombre" class="form-control" />
               </div>
               <div class="col-md-6">
-                <label for="equipo-categoria" class="form-label">Categoría</label>
-                <input id="equipo-categoria" class="form-control" placeholder="EPI, herramienta…" />
+                <label for="equipo-marca" class="form-label">Marca</label>
+                <input id="equipo-marca" class="form-control" />
               </div>
               <div class="col-md-6">
-                <label for="equipo-estado" class="form-label">Estado</label>
-                <select id="equipo-estado" class="form-select" required>
-                  <option value="operativo">operativo</option>
-                  <option value="mantenimiento">mantenimiento</option>
-                  <option value="baja">baja</option>
-                </select>
+                <label for="equipo-modelo" class="form-label">Modelo</label>
+                <input id="equipo-modelo" class="form-control" />
+              </div>
+              <div class="col-md-6">
+                <label for="equipo-chasis" class="form-label">Chasis</label>
+                <input id="equipo-chasis" class="form-control" />
               </div>
             </form>
           </div>
